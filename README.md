@@ -27,7 +27,7 @@
 </tr>
 </table>
 
-<div align="center"><sub>Rendered by the real game with a bot playing. Nobody staged that chain.</sub></div>
+<div align="center"><sub>Rendered by the real game with a bot playing. The chain is its best from twelve games, not staged.</sub></div>
 
 ## 🫧 What makes it squish
 
