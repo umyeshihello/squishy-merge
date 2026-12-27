@@ -2,7 +2,7 @@
 # Build a signed, installable APK. Usage: android/build.sh [output.apk]
 #
 # Needs the Rust Android targets, a JDK, and an Android SDK with an NDK.
-# Override ANDROID_HOME, KEYSTORE or KEYSTORE_PASSWORD to suit your setup.
+# Override ANDROID_HOME, ANDROID_NDK_HOME, KEYSTORE or KEYSTORE_PASSWORD to suit your setup.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -17,7 +17,7 @@ IFS=. read -r major minor patch <<< "$version_name"
 version_code=$((major * 10000 + minor * 100 + patch))
 
 tools="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1)"
-ndk="$(find "$sdk/ndk" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1)"
+ndk="${ANDROID_NDK_HOME:-$(find "$sdk/ndk" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1)}"
 clang="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
 android_jar="$sdk/platforms/android-$target_api/android.jar"
 

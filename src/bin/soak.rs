@@ -4,16 +4,11 @@
 
 use std::time::Instant;
 
-use squishy_merge::sim::{vec2, BlobState, Mode, Sim, Vec2};
+use squishy_merge::bot::Bot;
+use squishy_merge::sim::{BlobState, Mode, Sim};
 
 const TICKS_PER_SHOT: u32 = 50;
 const OVERLAP_CHECK_INTERVAL: u32 = 30;
-
-struct Shot {
-    blob: u32,
-    direction: Vec2,
-    power: f32,
-}
 
 #[derive(Default)]
 struct Report {
@@ -57,10 +52,10 @@ fn main() {
 
 fn play(sim: &mut Sim, max_ticks: u32, seed: u32) -> Report {
     let mut report = Report::default();
-    let mut noise = seed;
+    let mut bot = Bot::new(seed);
     while !sim.is_over() && report.ticks < max_ticks {
         if report.ticks % TICKS_PER_SHOT == 0 {
-            if let Some(shot) = shot_at_twin(sim).or_else(|| random_shot(sim, &mut noise)) {
+            if let Some(shot) = bot.choose(sim) {
                 report.shots += u32::from(sim.launch(shot.blob, shot.direction, shot.power));
             }
         }
@@ -80,26 +75,6 @@ fn play(sim: &mut Sim, max_ticks: u32, seed: u32) -> Report {
         }
     }
     report
-}
-
-/// Aim at the highest blob in the pile that matches one on the bar.
-fn shot_at_twin(sim: &Sim) -> Option<Shot> {
-    let pile = || sim.blobs().iter().filter(|blob| blob.state == BlobState::Free);
-    sim.launchable()
-        .flat_map(|blob| pile().filter(|other| other.level == blob.level).map(move |other| (blob, other.center())))
-        .min_by(|(_, a), (_, b)| a.y.total_cmp(&b.y))
-        .map(|(blob, target)| Shot { blob: blob.id, direction: target - blob.center(), power: 0.45 })
-}
-
-fn random_shot(sim: &Sim, noise: &mut u32) -> Option<Shot> {
-    let mut random = || {
-        *noise = noise.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        (*noise >> 16) as f32 / 65_536.0
-    };
-    let waiting: Vec<_> = sim.launchable().collect();
-    let blob = waiting.get((random() * waiting.len() as f32) as usize)?;
-    let target = vec2(random() * sim.width(), sim.height() * 0.85);
-    Some(Shot { blob: blob.id, direction: target - blob.center(), power: 0.15 + 0.85 * random() })
 }
 
 fn check_positions(sim: &Sim) {

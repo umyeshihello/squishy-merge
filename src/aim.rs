@@ -6,7 +6,7 @@ use crate::sim::{Blob, Sim, Vec2};
 pub const CANCEL_RADIUS: f32 = 24.0;
 /// So does letting go above the box, which is at 0.
 const CANCEL_ABOVE: f32 = -14.0;
-const FULL_DRAG: f32 = 210.0;
+pub const FULL_DRAG: f32 = 210.0;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Aim {

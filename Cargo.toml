@@ -1,6 +1,6 @@
 [package]
 name = "squishy_merge"
-version = "1.1.0"
+version = "1.1.1"
 edition = "2021"
 
 [lib]
@@ -14,6 +14,15 @@ path = "src/main.rs"
 [[bin]]
 name = "soak"
 path = "src/bin/soak.rs"
+
+[[bin]]
+name = "showcase"
+path = "src/bin/showcase.rs"
+required-features = ["showcase"]
+
+[features]
+# Renders the pictures in the README. See docs/render.sh.
+showcase = []
 
 [dependencies]
 macroquad = { version = "0.4", features = ["audio"] }

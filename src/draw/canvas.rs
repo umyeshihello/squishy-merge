@@ -110,6 +110,11 @@ impl<'a> Canvas<'a> {
         self.polygon(&[from + side, to + side, to - side, from - side], color);
     }
 
+    /// Width of a text in world units.
+    pub fn text_width(&self, text: &str, size: f32) -> f32 {
+        TextStyle::new(self.font, size * self.scale).width(text) / self.scale
+    }
+
     /// Draw text whose vertical middle sits at `at.y`.
     pub fn text(&self, text: &str, at: Vec2, size: f32, align: Align, color: Color) {
         let style = TextStyle::new(self.font, size * self.scale);

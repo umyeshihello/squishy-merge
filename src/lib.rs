@@ -9,6 +9,7 @@ mod aim;
 pub mod app;
 mod audio;
 mod awards;
+pub mod bot;
 mod clock;
 mod demo;
 mod draw;
@@ -18,6 +19,8 @@ mod pointer;
 mod profile;
 mod screens;
 mod session;
+#[cfg(feature = "showcase")]
+pub mod showcase;
 pub mod sim;
 mod storage;
 mod synth;

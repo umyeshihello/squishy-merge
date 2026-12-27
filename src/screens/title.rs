@@ -40,15 +40,20 @@ pub fn show(ui: &Ui, profile: &Profile, can_continue: bool) -> Option<Action> {
 }
 
 /// The name of the game, one colour per letter.
-fn draw_logo(ui: &Ui) {
+pub fn draw_logo(ui: &Ui) {
+    const SIZE: f32 = 76.0;
+    const GAP: f32 = 5.0;
     for (word, y, first_color) in [("SQUISHY", 150.0, 0), ("MERGE", 226.0, 7)] {
-        let spacing = 50.0;
-        let start = PAGE.w * 0.5 - spacing * (word.len() as f32 - 1.0) * 0.5;
-        for (i, letter) in word.chars().enumerate() {
+        let letters: Vec<String> = word.chars().map(String::from).collect();
+        let widths: Vec<f32> = letters.iter().map(|letter| ui.canvas.text_width(letter, SIZE)).collect();
+        let total = widths.iter().sum::<f32>() + GAP * (letters.len() - 1) as f32;
+        let mut x = (PAGE.w - total) * 0.5;
+        for (i, (letter, width)) in letters.iter().zip(widths).enumerate() {
             let wobble = (macroquad::time::get_time() as f32 * 2.2 + i as f32 * 0.7).sin() * 4.0;
-            let at = vec2(start + spacing * i as f32, y + wobble);
-            ui.canvas.text(&letter.to_string(), at + vec2(0.0, 5.0), 76.0, Align::Center, ui.theme.well);
-            ui.canvas.text(&letter.to_string(), at, 76.0, Align::Center, ui.theme.blob(first_color + i as u32));
+            let at = vec2(x, y + wobble);
+            ui.canvas.text(letter, at + vec2(0.0, 5.0), SIZE, Align::Left, ui.theme.well);
+            ui.canvas.text(letter, at, SIZE, Align::Left, ui.theme.blob(first_color + i as u32));
+            x += width + GAP;
         }
     }
 }
