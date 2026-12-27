@@ -1,0 +1,28 @@
+[package]
+name = "squishy_merge"
+version = "1.0.0"
+edition = "2021"
+
+[lib]
+name = "squishy_merge"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "squishy"
+path = "src/main.rs"
+
+[[bin]]
+name = "soak"
+path = "src/bin/soak.rs"
+
+[dependencies]
+macroquad = { version = "0.4", features = ["audio"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+opt-level = 2

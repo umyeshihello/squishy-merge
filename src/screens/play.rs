@@ -1,0 +1,103 @@
+//! The game itself: score, box, hints and the result at the end.
+
+use macroquad::math::Rect;
+
+use super::{format_time, Action, Ui};
+use crate::draw::{draw_board, Align};
+use crate::profile::Profile;
+use crate::session::Session;
+use crate::sim::{vec2, Mode, Sim};
+use crate::theme::fade;
+
+const SIDE_MARGIN: f32 = 24.0;
+const HEADER: f32 = 150.0;
+const FOOTER: f32 = 70.0;
+const MENU_BUTTON: Rect = Rect { x: -14.0, y: -112.0, w: 56.0, h: 56.0 };
+/// Give the player a moment to see what happened before showing the result.
+const RESULT_DELAY: f32 = 1.0;
+
+/// The part of the world this screen shows.
+pub fn view(sim: &Sim) -> Rect {
+    Rect::new(-SIDE_MARGIN, -HEADER, sim.width() + 2.0 * SIDE_MARGIN, HEADER + sim.height() + FOOTER)
+}
+
+/// Whether a gesture starting here should aim, rather than press a button.
+pub fn accepts_aim(ui: &Ui) -> bool {
+    ui.finger().y > MENU_BUTTON.bottom()
+}
+
+pub fn show(ui: &Ui, session: &Session, profile: &Profile, alpha: f32) -> Option<Action> {
+    let sim = &session.sim;
+    let shaken = ui.canvas.shifted(session.effects.shake_offset());
+    draw_board(&shaken, sim, alpha, ui.theme, session.aim.as_ref(), Some(&session.effects));
+    draw_header(ui, session, profile);
+    if !session.has_shot {
+        let below = vec2(sim.width() * 0.5, sim.height() + 40.0);
+        ui.canvas.text("Drag to aim, let go to shoot", below, 20.0, Align::Center, ui.theme.text);
+    }
+    if session.over_for > RESULT_DELAY {
+        return show_result(ui, session);
+    }
+    (!sim.is_over() && menu_button(ui)).then_some(Action::Pause)
+}
+
+fn draw_header(ui: &Ui, session: &Session, profile: &Profile) {
+    let sim = &session.sim;
+    let middle = sim.width() * 0.5;
+    ui.canvas.text(&headline(sim), vec2(middle, -88.0), 56.0, Align::Center, ui.theme.text);
+
+    let caption = match profile.record(sim.mode()) {
+        Some(record) if sim.mode() == Mode::Sprint => format!("best {}", format_time(record as f32 / 1000.0)),
+        Some(record) => format!("best {record}"),
+        None => sim.mode().name().to_lowercase(),
+    };
+    let caption = if sim.goal_reached() { "hit both bumpers!".to_string() } else { caption };
+    ui.canvas.text(&caption, vec2(middle, -42.0), 18.0, Align::Center, fade(ui.theme.text, 0.6));
+
+    for (i, popup) in session.effects.popups.iter().enumerate() {
+        let at = vec2(sim.width(), -96.0 + 21.0 * i as f32);
+        ui.canvas.text(&format!("+{}", popup.points), at, 20.0, Align::Right, fade(ui.theme.text, popup.strength()));
+    }
+}
+
+/// The big number at the top: score, or time in sprint mode.
+fn headline(sim: &Sim) -> String {
+    match sim.mode() {
+        Mode::Sprint => format_time(sim.time()),
+        Mode::Classic | Mode::Wide => sim.score().to_string(),
+    }
+}
+
+fn menu_button(ui: &Ui) -> bool {
+    for line in 0..3 {
+        let bar = Rect::new(MENU_BUTTON.x + 14.0, MENU_BUTTON.y + 16.0 + 10.0 * line as f32, 28.0, 5.0);
+        ui.canvas.rounded_rect(bar, 2.5, fade(ui.theme.text, 0.8));
+    }
+    ui.tapped(MENU_BUTTON)
+}
+
+fn show_result(ui: &Ui, session: &Session) -> Option<Action> {
+    let sim = &session.sim;
+    let middle = sim.width() * 0.5;
+    ui.dim(0.78);
+    let heading = match (sim.mode(), sim.goal_reached()) {
+        (Mode::Sprint, true) => "Sprint finished!",
+        (Mode::Sprint, false) => "No 8192 this time",
+        _ => "Game over",
+    };
+    ui.canvas.text(heading, vec2(middle, 140.0), 38.0, Align::Center, ui.theme.text);
+    ui.canvas.text(&headline(sim), vec2(middle, 225.0), 84.0, Align::Center, ui.theme.blob(2));
+    if session.new_record {
+        ui.canvas.text("New best!", vec2(middle, 292.0), 26.0, Align::Center, ui.theme.blob(1));
+    }
+    let button = |y: f32, label: &str, color: u32| {
+        ui.button(Rect::new(middle - 150.0, y, 300.0, 62.0), label, ui.theme.blob(color))
+    };
+    let again = button(350.0, "Play again", 2);
+    let title = button(436.0, "Menu", 4);
+    if again {
+        Some(Action::Start(sim.mode()))
+    } else {
+        title.then_some(Action::ShowTitle)
+    }
+}
