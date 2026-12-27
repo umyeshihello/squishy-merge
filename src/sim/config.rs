@@ -18,6 +18,12 @@ pub const MAX_LEVEL: u32 = 30;
 
 // Motion.
 pub const GRAVITY: f32 = 460.0;
+/// In tilt mode, gravity leans this many times further than the phone does.
+pub const TILT_GAIN: f32 = 1.6;
+/// Furthest gravity can lean from straight down, in radians.
+pub const TILT_MAX: f32 = 1.05;
+/// How quickly gravity follows the phone. Lower values hide more hand tremble.
+pub const TILT_RESPONSE: f32 = 9.0;
 pub const MAX_SPEED: f32 = 1700.0;
 pub const AIR_DRAG: f32 = 0.25;
 /// How fast wobbling inside a blob calms down.

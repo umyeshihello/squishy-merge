@@ -35,11 +35,13 @@ pub enum Scene {
     Gameplay,
     Chain,
     Styles,
+    Tilt,
     Screens,
 }
 
 impl Scene {
-    pub const ALL: [Scene; 5] = [Scene::Banner, Scene::Gameplay, Scene::Chain, Scene::Styles, Scene::Screens];
+    pub const ALL: [Scene; 6] =
+        [Scene::Banner, Scene::Gameplay, Scene::Chain, Scene::Styles, Scene::Tilt, Scene::Screens];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -47,6 +49,7 @@ impl Scene {
             Scene::Gameplay => "gameplay",
             Scene::Chain => "chain",
             Scene::Styles => "styles",
+            Scene::Tilt => "tilt",
             Scene::Screens => "screens",
         }
     }
@@ -81,6 +84,7 @@ pub fn render(scene: Scene, directory: PathBuf) {
             Scene::Gameplay => gameplay(&mut film).await,
             Scene::Chain => chain(&mut film).await,
             Scene::Styles => theme_tour(&mut film).await,
+            Scene::Tilt => tilt(&mut film).await,
             Scene::Screens => screens(&mut film).await,
         }
     });
@@ -130,6 +134,12 @@ async fn theme_tour(film: &mut Film) {
         run.profile.select_theme(theme);
         film.record(&mut run, TICKS_PER_THEME).await;
     }
+}
+
+async fn tilt(film: &mut Film) {
+    let mut run = Run::new(Mode::Tilt, 5);
+    run.skip(100 * TICKS_PER_SECOND);
+    film.record(&mut run, 9 * TICKS_PER_SECOND).await;
 }
 
 async fn screens(film: &mut Film) {
@@ -239,6 +249,8 @@ impl Run {
             self.begin_drag();
         }
         self.continue_drag();
+        // Tip the phone from side to side. Only tilt mode notices.
+        self.session.sim.set_lean((self.session.sim.time() * 1.4).sin() * 0.6);
         let (events, _) = self.session.tick(&mut self.profile);
         for event in events {
             if let Event::Merge(merge) = event {

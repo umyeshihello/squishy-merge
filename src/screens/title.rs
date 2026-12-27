@@ -13,16 +13,16 @@ pub fn show(ui: &Ui, profile: &Profile, can_continue: bool) -> Option<Action> {
     draw_logo(ui);
 
     let mut action = None;
-    let mut y = 330.0;
+    let mut y = 300.0;
     if can_continue {
-        if ui.button(Rect::new(60.0, y, 328.0, 62.0), "Continue", ui.theme.blob(2)) {
+        if ui.button(Rect::new(60.0, y, 328.0, 56.0), "Continue", ui.theme.blob(2)) {
             action = Some(Action::ContinueSaved);
         }
-        y += 88.0;
+        y += 76.0;
     }
     for mode in Mode::ALL {
         let color = ui.theme.blob(mode.index() as u32 + 4);
-        if ui.button(Rect::new(60.0, y, 328.0, 56.0), mode.name(), color) {
+        if ui.button(Rect::new(60.0, y, 328.0, 50.0), mode.name(), color) {
             action = Some(Action::Start(mode));
         }
         let caption = match profile.record(mode) {
@@ -30,13 +30,13 @@ pub fn show(ui: &Ui, profile: &Profile, can_continue: bool) -> Option<Action> {
             Some(score) => format!("Best {score}"),
             None => mode.description().to_string(),
         };
-        ui.canvas.text(&caption, vec2(PAGE.w * 0.5, y + 74.0), 16.0, Align::Center, ui.theme.text);
-        y += 98.0;
+        ui.canvas.text(&caption, vec2(PAGE.w * 0.5, y + 66.0), 15.0, Align::Center, ui.theme.text);
+        y += 86.0;
     }
-    if ui.button(Rect::new(60.0, y + 4.0, 328.0, 50.0), "Styles", ui.theme.blob(1)) {
+    if ui.button(Rect::new(60.0, y + 2.0, 328.0, 48.0), "Styles", ui.theme.blob(1)) {
         action = Some(Action::ShowStyles);
     }
-    action.or(ui.settings(y + 70.0, profile))
+    action.or(ui.settings(y + 66.0, profile))
 }
 
 /// The name of the game, one colour per letter.

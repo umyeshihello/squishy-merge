@@ -9,8 +9,9 @@ use super::Sim;
 impl Sim {
     pub(super) fn substep(&mut self, dt: f32) {
         self.attract_twins(dt);
+        let gravity = self.gravity();
         for blob in &mut self.blobs {
-            integrate(blob, self.width * 0.5, dt);
+            integrate(blob, gravity, self.width * 0.5, dt);
             blob.solve_shape();
             blob.update_bounds();
         }
@@ -48,10 +49,10 @@ impl Sim {
 }
 
 /// Apply forces and move the points by their velocities.
-fn integrate(blob: &mut Blob, bar_center: f32, dt: f32) {
+fn integrate(blob: &mut Blob, gravity: Vec2, bar_center: f32, dt: f32) {
     let mean = blob.velocity();
     let acceleration = match blob.state {
-        BlobState::Free => vec2(0.0, GRAVITY) - mean * AIR_DRAG,
+        BlobState::Free => gravity - mean * AIR_DRAG,
         BlobState::Bar => {
             let pull = (bar_center - blob.center().x) * BAR_PULL;
             vec2(pull.clamp(-BAR_PULL_MAX, BAR_PULL_MAX) - mean.x * BAR_DRAG, 0.0)

@@ -7,7 +7,7 @@ use super::{format_time, Action, Ui};
 use crate::draw::{draw_board, Align, ALARM};
 use crate::profile::Profile;
 use crate::session::Session;
-use crate::sim::{vec2, Mode, Sim};
+use crate::sim::{vec2, Mode, Sim, Vec2};
 use crate::theme::fade;
 
 const SIDE_MARGIN: f32 = 24.0;
@@ -35,10 +35,7 @@ pub fn show(ui: &Ui, session: &Session, profile: &Profile, alpha: f32) -> Option
     if let Some(aim) = &session.aim {
         draw_cancel_zone(ui, sim, aim.shot().is_none());
     }
-    if !session.has_shot {
-        let below = vec2(sim.width() * 0.5, sim.height() + 40.0);
-        ui.canvas.text("Drag to aim, let go to shoot", below, 20.0, Align::Center, ui.theme.text);
-    }
+    draw_footer(ui, session);
     if session.over_for > RESULT_DELAY {
         return show_result(ui, session);
     }
@@ -65,6 +62,32 @@ fn draw_header(ui: &Ui, session: &Session, profile: &Profile) {
     }
 }
 
+/// Hints for new players and, in tilt mode, the level.
+fn draw_footer(ui: &Ui, session: &Session) {
+    let sim = &session.sim;
+    let below = |distance: f32| vec2(sim.width() * 0.5, sim.height() + distance);
+    let hint = |text: &str| ui.canvas.text(text, below(32.0), 19.0, Align::Center, ui.theme.text);
+    match (sim.mode(), session.has_shot) {
+        (Mode::Tilt, false) => hint("Tip your phone to shift gravity"),
+        (_, false) => hint("Drag to aim, let go to shoot"),
+        (_, true) => {}
+    }
+    if sim.mode() == Mode::Tilt {
+        draw_level(ui, below(54.0), sim.tilt());
+    }
+}
+
+/// Like a spirit level, but the ball rolls to where things fall.
+fn draw_level(ui: &Ui, center: Vec2, tilt: f32) {
+    const HALF_WIDTH: f32 = 90.0;
+    const RADIUS: f32 = 9.0;
+    let tube = Rect::new(center.x - HALF_WIDTH, center.y - RADIUS, 2.0 * HALF_WIDTH, 2.0 * RADIUS);
+    ui.canvas.rounded_rect(tube, RADIUS, ui.theme.frame);
+    ui.canvas.line(center - vec2(0.0, RADIUS), center + vec2(0.0, RADIUS), 2.0, fade(ui.theme.text, 0.4));
+    let ball = center + vec2(tilt * (HALF_WIDTH - RADIUS), 0.0);
+    ui.canvas.circle(ball, RADIUS - 1.5, ui.theme.blob(1));
+}
+
 /// Tells the player that letting go up here cancels the shot.
 fn draw_cancel_zone(ui: &Ui, sim: &Sim, active: bool) {
     let zone = Rect::new(-14.0, -140.0, sim.width() + 28.0, 118.0);
@@ -79,7 +102,7 @@ fn draw_cancel_zone(ui: &Ui, sim: &Sim, active: bool) {
 fn headline(sim: &Sim) -> String {
     match sim.mode() {
         Mode::Sprint => format_time(sim.time()),
-        Mode::Classic | Mode::Wide => sim.score().to_string(),
+        Mode::Classic | Mode::Wide | Mode::Tilt => sim.score().to_string(),
     }
 }
 

@@ -154,6 +154,7 @@ impl App {
             Screen::Play { session, paused: false } => session,
             Screen::Play { paused: true, .. } | Screen::Styles => return,
         };
+        session.sim.set_lean(platform::lean().unwrap_or(0.0));
         let (events, awards) = session.tick(&mut self.profile);
         for event in &events {
             self.audio.play(event, &self.profile);

@@ -30,7 +30,7 @@ animation() {
 }
 
 cargo build --manifest-path "$root/Cargo.toml" --release --features showcase --bin showcase
-for scene in banner screens gameplay chain styles; do
+for scene in banner screens gameplay chain styles tilt; do
     render "$scene"
 done
 still banner banner 1600
@@ -41,4 +41,5 @@ animation gameplay 360
 animation chain 360
 mv "$images/styles.png" "$images/style-picker.png"
 animation styles 360
+animation tilt 360
 ls -l "$images"

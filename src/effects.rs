@@ -3,7 +3,7 @@
 use macroquad::color::Color;
 use macroquad::rand::gen_range;
 
-use crate::sim::config::{BOX_HEIGHT, GRAVITY, TICK};
+use crate::sim::config::{BOX_HEIGHT, TICK};
 use crate::sim::{vec2, Event, Merge, Vec2};
 use crate::theme::Theme;
 
@@ -58,9 +58,9 @@ impl Effects {
         self.popups.truncate(MAX_POPUPS);
     }
 
-    pub fn update(&mut self, dt: f32) {
+    pub fn update(&mut self, gravity: Vec2, dt: f32) {
         for droplet in &mut self.droplets {
-            droplet.velocity.y += GRAVITY * dt;
+            droplet.velocity += gravity * dt;
             droplet.position += droplet.velocity * dt;
             droplet.radius -= 7.0 * dt;
         }

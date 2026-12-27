@@ -22,11 +22,13 @@ public final class MainActivity extends Activity {
     /** Starting a vibration can block, so it must not happen on the game thread. */
     private final ExecutorService vibrations = Executors.newSingleThreadExecutor();
     private Vibrator vibrator;
+    private LeanSensor leanSensor;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         vibrator = getSystemService(Vibrator.class);
+        leanSensor = new LeanSensor(this, MainActivity::onLean);
         // Creates the private directory that the native side saves to.
         getFilesDir();
         setContentView(new GameView(this));
@@ -37,11 +39,13 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         QuadNative.activityOnResume();
+        leanSensor.start();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
+        leanSensor.stop();
         QuadNative.activityOnPause();
     }
 
@@ -66,6 +70,9 @@ public final class MainActivity extends Activity {
         QuadNative.surfaceOnKeyDown(KeyEvent.KEYCODE_ESCAPE);
         QuadNative.surfaceOnKeyUp(KeyEvent.KEYCODE_ESCAPE);
     }
+
+    /** Implemented in platform.rs. */
+    private static native void onLean(float radians);
 
     /** Called from native code. */
     @SuppressWarnings("unused")

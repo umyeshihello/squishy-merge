@@ -1,6 +1,6 @@
 //! Headless soak test: a simple bot plays whole games while invariants are checked.
 //!
-//! Usage: `soak [games] [classic|wide|sprint] [minutes]`
+//! Usage: `soak [games] [classic|wide|sprint|tilt] [minutes]`
 
 use std::time::Instant;
 
@@ -27,6 +27,7 @@ fn main() {
     let mode = match args.next().as_deref() {
         Some("wide") => Mode::Wide,
         Some("sprint") => Mode::Sprint,
+        Some("tilt") => Mode::Tilt,
         _ => Mode::Classic,
     };
     let minutes: u32 = args.next().and_then(|arg| arg.parse().ok()).unwrap_or(5);
@@ -59,6 +60,8 @@ fn play(sim: &mut Sim, max_ticks: u32, seed: u32) -> Report {
                 report.shots += u32::from(sim.launch(shot.blob, shot.direction, shot.power));
             }
         }
+        // Rock the phone back and forth. Only tilt mode notices.
+        sim.set_lean((sim.time() * 0.9).sin() * 0.8);
         let start = Instant::now();
         sim.tick();
         let ms = start.elapsed().as_secs_f64() * 1000.0;

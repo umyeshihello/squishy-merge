@@ -135,11 +135,14 @@ fn an_overfull_box_ends_the_run() {
 
 #[test]
 fn saves_round_trip() {
-    let mut sim = Sim::new(Mode::Wide, 6);
-    run(&mut sim, 3.0);
-    let text = sim.save();
-    let loaded = Sim::load(&text).expect("a fresh save loads");
-    assert_eq!(loaded.save(), text);
+    for mode in Mode::ALL {
+        let mut sim = Sim::new(mode, 6);
+        run(&mut sim, 3.0);
+        let text = sim.save();
+        let loaded = Sim::load(&text).expect("a fresh save loads");
+        assert_eq!(loaded.mode(), mode);
+        assert_eq!(loaded.save(), text);
+    }
 }
 
 #[test]
@@ -162,6 +165,42 @@ fn broken_blobs_are_rebuilt() {
     assert_eq!(sim.repairs(), 1);
     run(&mut sim, 1.0);
     assert!(sim.blob(id).expect("still there").center().is_finite());
+}
+
+/// Where a lone blob ends up after leaning the phone for a while.
+fn rest_position(mode: Mode, lean: f32) -> f32 {
+    let mut sim = quiet_sim();
+    sim.mode = mode;
+    let id = add_blob(&mut sim, 2, 200.0, 600.0);
+    sim.set_lean(lean);
+    run(&mut sim, 4.0);
+    sim.blob(id).expect("nothing to merge with").center().x
+}
+
+#[test]
+fn leaning_the_phone_moves_blobs_in_tilt_mode() {
+    assert!(rest_position(Mode::Tilt, 0.5) > 330.0);
+    assert!(rest_position(Mode::Tilt, -0.5) < 70.0);
+    assert!((rest_position(Mode::Tilt, 0.0) - 200.0).abs() < 5.0);
+}
+
+#[test]
+fn other_modes_ignore_the_lean() {
+    for mode in [Mode::Classic, Mode::Wide, Mode::Sprint] {
+        assert!((rest_position(mode, 0.5) - 200.0).abs() < 5.0, "{mode:?} leaned");
+    }
+}
+
+#[test]
+fn gravity_keeps_its_strength_and_never_points_up() {
+    let mut sim = Sim::new(Mode::Tilt, 1);
+    for lean in [-1.5, -0.3, 0.0, 0.7, 1.5] {
+        sim.set_lean(lean);
+        run(&mut sim, 1.0);
+        assert!((sim.gravity().length() - GRAVITY).abs() < 0.1);
+        assert!(sim.gravity().y > 0.0);
+        assert!(sim.tilt().abs() <= 1.0);
+    }
 }
 
 /// Seconds until two resting blobs with the given gap merge, if they do.

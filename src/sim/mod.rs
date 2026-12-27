@@ -59,6 +59,10 @@ pub struct Sim {
     events: Vec<Event>,
     time: f32,
     game_over: bool,
+    /// Direction of gravity as an angle from straight down, positive to the right.
+    tilt: f32,
+    /// Where the tilt is heading.
+    tilt_target: f32,
     /// How often each level has been made by merging.
     merges_into: [u32; MAX_LEVEL as usize + 1],
     spawner: Spawner,
@@ -83,6 +87,8 @@ impl Sim {
             events: Vec::new(),
             time: 0.0,
             game_over: false,
+            tilt: 0.0,
+            tilt_target: 0.0,
             merges_into: [0; MAX_LEVEL as usize + 1],
             spawner: Spawner::new(),
             both_pressed_for: 0.0,
@@ -120,6 +126,24 @@ impl Sim {
 
     pub fn bumpers(&self) -> &[Bumper; 2] {
         &self.bumpers
+    }
+
+    /// Tell the game how far the phone leans, in radians and positive to the right.
+    /// Only tilt mode listens.
+    pub fn set_lean(&mut self, lean: f32) {
+        if self.mode == Mode::Tilt {
+            self.tilt_target = (lean * TILT_GAIN).clamp(-TILT_MAX, TILT_MAX);
+        }
+    }
+
+    /// How far gravity leans, from -1 (left) to 1 (right).
+    pub fn tilt(&self) -> f32 {
+        self.tilt / TILT_MAX
+    }
+
+    /// Acceleration of everything that falls.
+    pub fn gravity(&self) -> Vec2 {
+        vec2(self.tilt.sin(), self.tilt.cos()) * GRAVITY
     }
 
     /// Seconds played.
@@ -182,6 +206,7 @@ impl Sim {
             self.time += TICK;
             self.update_spawner();
         }
+        self.tilt += (self.tilt_target - self.tilt) * TILT_RESPONSE * TICK;
         self.step_physics();
         self.repairs = self.repair_blobs();
         if !self.game_over {

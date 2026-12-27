@@ -75,7 +75,7 @@ impl Session {
         if self.sim.score() > score {
             self.effects.score_gained(self.sim.score() - score);
         }
-        self.effects.update(TICK);
+        self.effects.update(self.sim.gravity(), TICK);
         self.drop_stale_aim();
 
         let events = self.sim.take_events();

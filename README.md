@@ -77,6 +77,26 @@ You start with **Fruit Bowl**. The other ten are locked behind achievements:
 | **Classic** | A narrow box and a high score to chase. |
 | **Wide** | More room, longer runs, bigger blobs. |
 | **Sprint** | Race to 8192, then slam both bumpers to stop the clock. |
+| **Tilt** | Tip your phone and gravity goes with it. |
+
+### Tilt: the box is in your hands
+
+<table>
+<tr>
+<td width="42%"><img src="docs/images/tilt.gif" alt="The pile sliding from side to side as the phone tips" width="100%"></td>
+<td>
+
+Lean left and the whole pile slides left. Lean right and here it comes again.
+
+Roll twins into each other, clear a landing spot, or rescue a bumper that's about to give in. The little level under the box shows where gravity is pointing.
+
+On a computer, the left and right arrow keys do the tipping.
+
+</td>
+</tr>
+</table>
+
+### The screens
 
 <div align="center">
 <img src="docs/images/title.png" alt="Title screen" width="30%">

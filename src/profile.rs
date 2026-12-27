@@ -114,11 +114,19 @@ mod tests {
 
     #[test]
     fn round_trip() {
-        let mut profile = Profile { sound: false, records: [120, 0, 9_000], ..Profile::default() };
+        let mut profile = Profile { sound: false, records: [120, 0, 9_000, 64], ..Profile::default() };
         assert!(profile.earn(Award::BarMerge));
         assert!(!profile.earn(Award::BarMerge));
         profile.select_theme(Award::BarMerge.theme());
         assert_eq!(Profile::parse(&profile.to_text()), profile);
+    }
+
+    #[test]
+    fn records_from_before_a_mode_was_added_survive() {
+        let profile = Profile::parse("records=120 0 9000");
+        assert_eq!(profile.record(Mode::Classic), Some(120));
+        assert_eq!(profile.record(Mode::Sprint), Some(9_000));
+        assert_eq!(profile.record(Mode::Tilt), None);
     }
 
     #[test]
