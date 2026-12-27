@@ -6,7 +6,7 @@ use macroquad::models::{draw_mesh, Mesh};
 use super::canvas::{Align, Canvas};
 use super::mesh;
 use crate::sim::blob::level_area;
-use crate::sim::geometry::{mean, Bounds};
+use crate::sim::geometry::Bounds;
 use crate::sim::{vec2, Blob, Vec2};
 use crate::theme::{fade, mix, Theme};
 
@@ -28,8 +28,7 @@ pub fn draw_blobs(canvas: &Canvas, blobs: &[Blob], alpha: f32, theme: &Theme, se
 }
 
 fn draw_body(canvas: &Canvas, blob: &Blob, alpha: f32, theme: &Theme, selected: bool) {
-    let points: Vec<Vec2> = blob.last_points.iter().zip(&blob.points).map(|(&a, &b)| a.lerp(b, alpha)).collect();
-    let outline = mesh::smooth(&points, SMOOTHING_STEPS);
+    let outline = mesh::smooth(&blob.points_at(alpha), SMOOTHING_STEPS);
     let normals = mesh::normals(&outline);
     let triangles = mesh::triangulate(&outline);
 
@@ -81,11 +80,10 @@ fn draw_highlight(canvas: &Canvas, outline: &[Vec2], normals: &[Vec2]) {
 
 /// Numbers that do not count towards the score yet are faint.
 fn draw_label(canvas: &Canvas, blob: &Blob, alpha: f32, theme: &Theme) {
-    let center = mean(&blob.last_points).lerp(blob.center(), alpha);
     let label = blob.value().to_string();
     let radius = (level_area(blob.level) / std::f32::consts::PI).sqrt();
     let size = (radius * 0.7).min(radius * 2.4 / label.len() as f32).max(15.0);
     let ink = mix(body_color(blob, theme), BLACK, 0.78);
     let ink = if blob.counted { ink } else { fade(ink, 0.4) };
-    canvas.text(&label, center, size, Align::Center, ink);
+    canvas.text(&label, blob.center_at(alpha), size, Align::Center, ink);
 }

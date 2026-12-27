@@ -52,7 +52,7 @@ impl Session {
     pub fn save(&mut self) {
         self.since_save = 0.0;
         if !self.sim.is_over() {
-            storage::write(File::SavedRun, &self.sim.save());
+            storage::write(File::SavedRun, self.sim.save());
         }
     }
 

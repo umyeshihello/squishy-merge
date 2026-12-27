@@ -3,7 +3,7 @@
 use macroquad::color::Color;
 use macroquad::rand::gen_range;
 
-use crate::sim::config::{BOX_HEIGHT, GRAVITY};
+use crate::sim::config::{BOX_HEIGHT, GRAVITY, TICK};
 use crate::sim::{vec2, Event, Merge, Vec2};
 use crate::theme::Theme;
 
@@ -11,10 +11,17 @@ const POPUP_LIFE: f32 = 1.4;
 const MAX_POPUPS: usize = 4;
 
 pub struct Droplet {
-    pub position: Vec2,
+    position: Vec2,
     velocity: Vec2,
     pub radius: f32,
     pub color: Color,
+}
+
+impl Droplet {
+    /// Position between the last two ticks, `alpha` running from 0 to 1.
+    pub fn position_at(&self, alpha: f32) -> Vec2 {
+        self.position - self.velocity * (TICK * (1.0 - alpha))
+    }
 }
 
 pub struct Popup {

@@ -9,6 +9,8 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import quad_native.QuadNative;
 
 /** Hosts the native game in full screen. */
@@ -17,6 +19,8 @@ public final class MainActivity extends Activity {
         System.loadLibrary("squishy_merge");
     }
 
+    /** Starting a vibration can block, so it must not happen on the game thread. */
+    private final ExecutorService vibrations = Executors.newSingleThreadExecutor();
     private Vibrator vibrator;
 
     @Override
@@ -67,8 +71,9 @@ public final class MainActivity extends Activity {
     @SuppressWarnings("unused")
     public void vibrate(int milliseconds) {
         if (vibrator != null && vibrator.hasVibrator()) {
-            vibrator.vibrate(
-                    VibrationEffect.createOneShot(milliseconds, VibrationEffect.DEFAULT_AMPLITUDE));
+            VibrationEffect effect =
+                    VibrationEffect.createOneShot(milliseconds, VibrationEffect.DEFAULT_AMPLITUDE);
+            vibrations.execute(() -> vibrator.vibrate(effect));
         }
     }
 

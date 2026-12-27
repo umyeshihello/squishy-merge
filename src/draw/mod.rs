@@ -4,6 +4,8 @@ mod blob;
 mod board;
 mod canvas;
 mod mesh;
+mod text;
 
-pub use board::draw_board;
+pub use board::{draw_board, ALARM};
 pub use canvas::{Align, Canvas};
+pub use text::prepare_font;

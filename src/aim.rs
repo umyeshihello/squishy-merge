@@ -2,8 +2,10 @@
 
 use crate::sim::{Blob, Sim, Vec2};
 
-/// Shorter drags cancel the shot.
-const MIN_DRAG: f32 = 14.0;
+/// Letting go this close to where the drag started cancels the shot.
+pub const CANCEL_RADIUS: f32 = 24.0;
+/// So does letting go above the box, which is at 0.
+const CANCEL_ABOVE: f32 = -14.0;
 const FULL_DRAG: f32 = 210.0;
 
 #[derive(Clone, Copy, Debug)]
@@ -36,14 +38,20 @@ impl Aim {
         self.current = finger;
     }
 
-    /// The shot that letting go now would fire, if the drag is long enough.
+    /// Where the finger went down.
+    pub fn start(&self) -> Vec2 {
+        self.start
+    }
+
+    /// The shot that letting go now would fire, or `None` when it would cancel.
     pub fn shot(&self) -> Option<Shot> {
         let drag = self.current - self.start;
         let length = drag.length();
-        (length >= MIN_DRAG).then(|| Shot {
-            direction: drag.normalized(),
-            power: ((length - MIN_DRAG) / (FULL_DRAG - MIN_DRAG)).min(1.0),
-        })
+        if length < CANCEL_RADIUS || self.current.y < CANCEL_ABOVE {
+            return None;
+        }
+        let power = (length - CANCEL_RADIUS) / (FULL_DRAG - CANCEL_RADIUS);
+        Some(Shot { direction: drag.normalized(), power: power.min(1.0) })
     }
 }
 
@@ -57,8 +65,16 @@ mod tests {
     }
 
     #[test]
-    fn short_drags_cancel() {
-        assert_eq!(aim(vec2(5.0, 5.0)).shot(), None);
+    fn returning_to_the_start_cancels() {
+        let mut aim = aim(vec2(0.0, 120.0));
+        assert!(aim.shot().is_some());
+        aim.drag_to(aim.start() + vec2(5.0, 5.0));
+        assert_eq!(aim.shot(), None);
+    }
+
+    #[test]
+    fn leaving_through_the_top_cancels() {
+        assert_eq!(aim(vec2(0.0, -80.0)).shot(), None);
     }
 
     #[test]

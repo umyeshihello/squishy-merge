@@ -8,6 +8,7 @@ pub mod bumper;
 pub mod config;
 mod contact;
 pub mod geometry;
+mod magnet;
 mod merging;
 mod mode;
 mod repair;
@@ -176,6 +177,7 @@ impl Sim {
             blob.last_points.clone_from(&blob.points);
             blob.since_merge += TICK;
         }
+        self.bumpers.iter_mut().for_each(Bumper::begin_tick);
         if !self.game_over {
             self.time += TICK;
             self.update_spawner();

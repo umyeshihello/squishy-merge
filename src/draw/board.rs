@@ -5,7 +5,7 @@ use macroquad::math::Rect;
 
 use super::blob::draw_blobs;
 use super::canvas::Canvas;
-use crate::aim::{Aim, Shot};
+use crate::aim::{Aim, Shot, CANCEL_RADIUS};
 use crate::effects::Effects;
 use crate::sim::config::{BUMPER_RADIUS, CORNER};
 use crate::sim::{vec2, Bumper, Side, Sim, Vec2};
@@ -13,25 +13,41 @@ use crate::theme::{fade, mix, Theme};
 
 const FRAME: f32 = 14.0;
 const FRAME_RADIUS: f32 = 26.0;
-const ALARM: Color = Color::new(1.0, 0.33, 0.29, 1.0);
+pub const ALARM: Color = Color::new(1.0, 0.33, 0.29, 1.0);
 
 /// Draw the simulation `alpha` of the way between its last two ticks.
 pub fn draw_board(canvas: &Canvas, sim: &Sim, alpha: f32, theme: &Theme, aim: Option<&Aim>, effects: Option<&Effects>) {
     draw_box(canvas, sim, theme);
     for bumper in sim.bumpers() {
-        draw_bumper(canvas, bumper, theme);
+        draw_bumper(canvas, bumper, alpha, theme);
     }
     draw_blobs(canvas, sim.blobs(), alpha, theme, aim.map(|aim| aim.blob));
     for droplet in effects.iter().flat_map(|effects| &effects.droplets) {
-        canvas.circle(droplet.position, droplet.radius, droplet.color);
+        canvas.circle(droplet.position_at(alpha), droplet.radius, droplet.color);
     }
     cover_outside(canvas, sim, theme);
     draw_clearance(canvas, sim, theme);
-    if let Some((aim, shot)) = aim.and_then(|aim| Some((aim, aim.shot()?))) {
-        if let Some(blob) = sim.blob(aim.blob) {
-            draw_arrow(canvas, blob.center(), shot, theme);
-        }
+    if let Some(aim) = aim {
+        draw_aim(canvas, sim, aim, alpha, theme);
     }
+}
+
+/// The arrow of the shot, and the ring to go back to for cancelling it.
+fn draw_aim(canvas: &Canvas, sim: &Sim, aim: &Aim, alpha: f32, theme: &Theme) {
+    let shot = aim.shot();
+    draw_cancel_ring(canvas, aim.start(), shot.is_none(), theme);
+    if let (Some(shot), Some(blob)) = (shot, sim.blob(aim.blob)) {
+        draw_arrow(canvas, blob.center_at(alpha), shot, theme);
+    }
+}
+
+fn draw_cancel_ring(canvas: &Canvas, center: Vec2, active: bool, theme: &Theme) {
+    const THICKNESS: f32 = 3.0;
+    const ARM: f32 = 7.0;
+    let color = if active { ALARM } else { fade(theme.text, 0.5) };
+    canvas.ring(center, CANCEL_RADIUS, THICKNESS, color);
+    canvas.line(center - vec2(ARM, ARM), center + vec2(ARM, ARM), THICKNESS, color);
+    canvas.line(center - vec2(ARM, -ARM), center + vec2(ARM, -ARM), THICKNESS, color);
 }
 
 fn draw_box(canvas: &Canvas, sim: &Sim, theme: &Theme) {
@@ -50,10 +66,11 @@ fn draw_box(canvas: &Canvas, sim: &Sim, theme: &Theme) {
 }
 
 /// Bumpers turn red the further they are pushed in.
-fn draw_bumper(canvas: &Canvas, bumper: &Bumper, theme: &Theme) {
+fn draw_bumper(canvas: &Canvas, bumper: &Bumper, alpha: f32, theme: &Theme) {
+    let center = bumper.center_at(alpha);
     let color = mix(theme.frame, ALARM, bumper.press());
-    canvas.circle(bumper.center(), BUMPER_RADIUS, color);
-    canvas.circle(bumper.center(), BUMPER_RADIUS - 8.0, mix(color, theme.well, 0.35));
+    canvas.circle(center, BUMPER_RADIUS, color);
+    canvas.circle(center, BUMPER_RADIUS - 8.0, mix(color, theme.well, 0.35));
 }
 
 /// Hide the parts of bumpers and entering blobs that are still inside or behind the walls.

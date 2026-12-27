@@ -1,9 +1,10 @@
 //! The game itself: score, box, hints and the result at the end.
 
+use macroquad::color::WHITE;
 use macroquad::math::Rect;
 
 use super::{format_time, Action, Ui};
-use crate::draw::{draw_board, Align};
+use crate::draw::{draw_board, Align, ALARM};
 use crate::profile::Profile;
 use crate::session::Session;
 use crate::sim::{vec2, Mode, Sim};
@@ -31,6 +32,9 @@ pub fn show(ui: &Ui, session: &Session, profile: &Profile, alpha: f32) -> Option
     let shaken = ui.canvas.shifted(session.effects.shake_offset());
     draw_board(&shaken, sim, alpha, ui.theme, session.aim.as_ref(), Some(&session.effects));
     draw_header(ui, session, profile);
+    if let Some(aim) = &session.aim {
+        draw_cancel_zone(ui, sim, aim.shot().is_none());
+    }
     if !session.has_shot {
         let below = vec2(sim.width() * 0.5, sim.height() + 40.0);
         ui.canvas.text("Drag to aim, let go to shoot", below, 20.0, Align::Center, ui.theme.text);
@@ -38,7 +42,8 @@ pub fn show(ui: &Ui, session: &Session, profile: &Profile, alpha: f32) -> Option
     if session.over_for > RESULT_DELAY {
         return show_result(ui, session);
     }
-    (!sim.is_over() && menu_button(ui)).then_some(Action::Pause)
+    let menu_visible = !sim.is_over() && session.aim.is_none();
+    (menu_visible && menu_button(ui)).then_some(Action::Pause)
 }
 
 fn draw_header(ui: &Ui, session: &Session, profile: &Profile) {
@@ -58,6 +63,16 @@ fn draw_header(ui: &Ui, session: &Session, profile: &Profile) {
         let at = vec2(sim.width(), -96.0 + 21.0 * i as f32);
         ui.canvas.text(&format!("+{}", popup.points), at, 20.0, Align::Right, fade(ui.theme.text, popup.strength()));
     }
+}
+
+/// Tells the player that letting go up here cancels the shot.
+fn draw_cancel_zone(ui: &Ui, sim: &Sim, active: bool) {
+    let zone = Rect::new(-14.0, -140.0, sim.width() + 28.0, 118.0);
+    let color = if active { ALARM } else { ui.theme.frame };
+    ui.canvas.rounded_rect(zone, 24.0, color);
+    let center = vec2(zone.x + zone.w * 0.5, zone.y + zone.h * 0.5);
+    let label = if active { "Let go to cancel" } else { "Drag here to cancel" };
+    ui.canvas.text(label, center, 28.0, Align::Center, WHITE);
 }
 
 /// The big number at the top: score, or time in sprint mode.

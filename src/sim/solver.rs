@@ -8,6 +8,7 @@ use super::Sim;
 
 impl Sim {
     pub(super) fn substep(&mut self, dt: f32) {
+        self.attract_twins(dt);
         for blob in &mut self.blobs {
             integrate(blob, self.width * 0.5, dt);
             blob.solve_shape();

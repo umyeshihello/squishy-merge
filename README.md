@@ -3,8 +3,8 @@
 A soft-body merge game for Android, written in Rust with [macroquad](https://macroquad.rs).
 
 Blobs slide in through the side walls and wait on a bar. Drag anywhere to aim, let go to
-shoot. Two blobs with the same number merge into the next one. Faint numbers have not merged
-yet and do not score. The run ends when the pile pushes in both bumpers at once.
+shoot. To cancel, let go back in the ring where the drag started, or above the box. Two blobs with the same number merge into the next one. Faint numbers have not merged
+yet and do not score. Nearby blobs with the same number pull on each other. The run ends when the pile pushes in both bumpers at once.
 
 The code, physics tuning, colours and sounds were made for this project. The rules are modelled
 on [sobosuba](https://sobosuba.com) by keepeetron, but no code or assets from it are used.

@@ -5,10 +5,11 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 use macroquad::color::Color;
 use macroquad::math::{self, Rect};
 use macroquad::shapes::draw_rectangle;
-use macroquad::text::{draw_text_ex, measure_text, Font, TextParams};
+use macroquad::text::Font;
 use macroquad::window::{screen_height, screen_width};
 
 use super::mesh;
+use super::text::TextStyle;
 use crate::sim::{vec2, Vec2};
 
 #[derive(Clone, Copy)]
@@ -90,6 +91,14 @@ impl<'a> Canvas<'a> {
         self.polygon(&outline, color);
     }
 
+    pub fn ring(&self, center: Vec2, radius: f32, thickness: f32, color: Color) {
+        const STEPS: usize = 48;
+        let at = |step: usize| center + Vec2::from_angle(TAU * step as f32 / STEPS as f32) * radius;
+        for step in 0..STEPS {
+            self.line(at(step), at(step + 1), thickness, color);
+        }
+    }
+
     /// Fill any simple outline with positive area.
     pub fn polygon(&self, outline: &[Vec2], color: Color) {
         let triangles = mesh::triangulate(outline);
@@ -103,18 +112,15 @@ impl<'a> Canvas<'a> {
 
     /// Draw text whose vertical middle sits at `at.y`.
     pub fn text(&self, text: &str, at: Vec2, size: f32, align: Align, color: Color) {
-        let font_size = (size * self.scale).round().max(1.0) as u16;
-        let width = measure_text(text, Some(self.font), font_size, 1.0).width;
-        // Centre on the height of digits and capitals instead of the actual glyphs, so
-        // the baseline does not jump around while a number changes.
-        let height = measure_text("0", Some(self.font), font_size, 1.0).height;
+        let style = TextStyle::new(self.font, size * self.scale);
         let at = self.to_screen(at);
         let x = match align {
             Align::Left => at.x,
-            Align::Center => at.x - width * 0.5,
-            Align::Right => at.x - width,
+            Align::Center => at.x - style.width(text) * 0.5,
+            Align::Right => at.x - style.width(text),
         };
-        let params = TextParams { font: Some(self.font), font_size, color, ..TextParams::default() };
-        draw_text_ex(text, x, at.y + height * 0.5, params);
+        // Centre on the height of digits and capitals instead of the actual glyphs, so
+        // the baseline does not jump around while a number changes.
+        style.draw(text, vec2(x, at.y + style.cap_height() * 0.5), color);
     }
 }

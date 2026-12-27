@@ -42,7 +42,7 @@ impl Sim {
     }
 }
 
-fn can_merge(blob: &Blob) -> bool {
+pub(super) fn can_merge(blob: &Blob) -> bool {
     blob.since_merge > MERGE_COOLDOWN && !blob.is_entering() && blob.level < MAX_LEVEL
 }
 
@@ -59,6 +59,10 @@ fn fuse(id: u32, a: &Blob, b: &Blob) -> Blob {
     let state = if both_on_bar { BlobState::Bar } else { BlobState::Free };
     let start_area = geometry::area(&points);
     let mut blob = Blob::new(id, level, state, points, velocities);
+    // Continue the motion of the two blobs, so drawing between ticks shows no jump.
+    for (last, &velocity) in blob.last_points.iter_mut().zip(&blob.velocities) {
+        *last -= velocity * TICK;
+    }
     blob.start_area = start_area.clamp(level_area(level) * 0.4, level_area(level) * 1.7);
     blob.since_merge = 0.0;
     blob.counted = true;

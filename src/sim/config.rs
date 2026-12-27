@@ -71,6 +71,12 @@ pub const BUMPER_PRESSED: f32 = 0.93;
 /// Both bumpers must be pushed in for this long to end the run.
 pub const GAME_OVER_HOLD: f32 = 0.1;
 
+// Attraction between blobs with the same number.
+/// Largest gap between two skins that still pull on each other.
+pub const MAGNET_RANGE: f32 = 36.0;
+/// Acceleration of the closest skin points. The rest of the blob is dragged along.
+pub const MAGNET_PULL: f32 = 2600.0;
+
 // Merging.
 /// A fresh blob waits this long before merging again, so chains are readable.
 pub const MERGE_COOLDOWN: f32 = 0.16;

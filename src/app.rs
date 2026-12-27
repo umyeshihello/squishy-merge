@@ -14,8 +14,9 @@ use macroquad::Window;
 
 use crate::audio::Audio;
 use crate::awards::Award;
+use crate::clock::FrameClock;
 use crate::demo::Demo;
-use crate::draw::{draw_board, Align, Canvas};
+use crate::draw::{draw_board, prepare_font, Align, Canvas};
 use crate::platform;
 use crate::pointer::Pointer;
 use crate::profile::Profile;
@@ -25,8 +26,6 @@ use crate::sim::config::TICK;
 use crate::sim::vec2;
 use crate::theme::{fade, mix, THEMES};
 
-/// After a hiccup, slow down instead of simulating a long stretch at once.
-const MAX_FRAME_TIME: f32 = 0.05;
 const TOAST_TIME: f32 = 3.0;
 
 enum Screen {
@@ -56,6 +55,7 @@ struct App {
     can_continue: bool,
     demo: Demo,
     toasts: Vec<Toast>,
+    clock: FrameClock,
     /// Time that has passed but is not simulated yet.
     pending: f32,
 }
@@ -72,6 +72,9 @@ pub fn start() {
             fullscreen: false,
             ..Conf::default()
         },
+        // Room for a whole frame of blobs in a single draw call.
+        draw_call_vertex_capacity: 40_000,
+        draw_call_index_capacity: 120_000,
         ..MacroquadConf::default()
     };
     Window::from_config(conf, run());
@@ -80,18 +83,19 @@ pub fn start() {
 async fn run() {
     simulate_mouse_with_touch(false);
     macroquad::rand::srand(date::now() as u64);
-    let font = match load_ttf_font_from_bytes(include_bytes!("../assets/LilitaOne-Regular.ttf")) {
+    let mut font = match load_ttf_font_from_bytes(include_bytes!("../assets/LilitaOne-Regular.ttf")) {
         Ok(font) => font,
         Err(problem) => {
             error!("the bundled font does not load: {:?}", problem);
             return;
         }
     };
-    // Preparing the sounds takes a moment, so show the background colour meanwhile.
+    // Preparing the text and sounds takes a moment, so show the background colour meanwhile.
     let profile = Profile::load();
     clear_background(profile.theme().background);
     next_frame().await;
 
+    prepare_font(&mut font);
     let mut app = App::new(font, Audio::load().await, profile);
     loop {
         app.frame();
@@ -110,13 +114,15 @@ impl App {
             can_continue: Session::saved_run_exists(),
             demo: Demo::new(date::now() as u64),
             toasts: Vec::new(),
+            clock: FrameClock::new(),
             pending: 0.0,
         }
     }
 
     fn frame(&mut self) {
         self.pointer.update();
-        self.simulate(get_frame_time().min(MAX_FRAME_TIME));
+        let elapsed = self.clock.step(get_frame_time());
+        self.simulate(elapsed);
         clear_background(self.profile.theme().background);
         let action = self.show_screen();
         self.show_toast();

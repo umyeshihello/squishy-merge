@@ -9,6 +9,7 @@ mod aim;
 pub mod app;
 mod audio;
 mod awards;
+mod clock;
 mod demo;
 mod draw;
 mod effects;

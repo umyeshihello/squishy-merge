@@ -163,3 +163,65 @@ fn broken_blobs_are_rebuilt() {
     run(&mut sim, 1.0);
     assert!(sim.blob(id).expect("still there").center().is_finite());
 }
+
+/// Seconds until two resting blobs with the given gap merge, if they do.
+fn time_to_merge(level: u32, gap: f32) -> Option<f32> {
+    let mut sim = quiet_sim();
+    let radius = (blob::level_area(level) / std::f32::consts::PI).sqrt();
+    let y = BOX_HEIGHT - radius - 1.0;
+    add_blob(&mut sim, level, 200.0 - radius - gap * 0.5, y);
+    add_blob(&mut sim, level, 200.0 + radius + gap * 0.5, y);
+    for _ in 0..180 {
+        sim.tick();
+        if sim.blobs().len() == 1 {
+            return Some(sim.time());
+        }
+    }
+    None
+}
+
+#[test]
+fn nearby_twins_attract_each_other() {
+    for level in [0, 3, 7] {
+        let close = time_to_merge(level, 20.0).expect("a small gap closes");
+        assert!(close < 0.8, "level {level} took {close} seconds");
+    }
+    assert!(time_to_merge(0, 90.0).is_none(), "distant twins must stay apart");
+}
+
+#[test]
+fn different_numbers_do_not_attract() {
+    let mut sim = quiet_sim();
+    let y = BOX_HEIGHT - 28.0;
+    let left = add_blob(&mut sim, 0, 160.0, y);
+    add_blob(&mut sim, 1, 232.0, y);
+    run(&mut sim, 2.0);
+    let moved = (sim.blob(left).expect("still there").center().x - 160.0).abs();
+    assert!(moved < 3.0, "moved by {moved}");
+}
+
+#[test]
+fn a_merge_does_not_jump_between_frames() {
+    let mut sim = quiet_sim();
+    add_blob(&mut sim, 0, 170.0, 200.0);
+    add_blob(&mut sim, 0, 230.0, 200.0);
+    for _ in 0..120 {
+        let before = geometry::mean(&sim.blobs().iter().map(Blob::center).collect::<Vec<_>>());
+        sim.tick();
+        if let [merged] = sim.blobs() {
+            let jump = (merged.center_at(0.0) - before).length();
+            assert!(jump < 3.0, "jumped by {jump}");
+            return;
+        }
+    }
+    panic!("the blobs never merged");
+}
+
+#[test]
+#[ignore = "prints numbers for tuning"]
+fn magnet_table() {
+    for level in [0, 2, 4, 7, 10] {
+        let times = [6.0, 12.0, 20.0, 30.0, 38.0].map(|gap| time_to_merge(level, gap));
+        eprintln!("level {level}: {times:?}");
+    }
+}

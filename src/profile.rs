@@ -35,7 +35,7 @@ impl Profile {
     }
 
     pub fn save(&self) {
-        storage::write(File::Profile, &self.to_text());
+        storage::write(File::Profile, self.to_text());
     }
 
     pub fn theme(&self) -> &'static Theme {

@@ -55,7 +55,7 @@ pub struct Blob {
     pub since_merge: f32,
     pub points: Vec<Vec2>,
     /// Points at the start of the current tick, for smooth rendering between ticks.
-    pub last_points: Vec<Vec2>,
+    pub(super) last_points: Vec<Vec2>,
     pub(super) velocities: Vec<Vec2>,
     /// Points at the start of the current substep.
     pub(super) previous: Vec<Vec2>,
@@ -134,6 +134,16 @@ impl Blob {
 
     pub fn center(&self) -> Vec2 {
         geometry::mean(&self.points)
+    }
+
+    /// Outline between the last two ticks, `alpha` running from 0 to 1.
+    pub fn points_at(&self, alpha: f32) -> Vec<Vec2> {
+        self.last_points.iter().zip(&self.points).map(|(last, &now)| last.lerp(now, alpha)).collect()
+    }
+
+    /// Center between the last two ticks.
+    pub fn center_at(&self, alpha: f32) -> Vec2 {
+        geometry::mean(&self.last_points).lerp(self.center(), alpha)
     }
 
     pub fn velocity(&self) -> Vec2 {

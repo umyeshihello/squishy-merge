@@ -10,6 +10,8 @@ pub struct Bumper {
     wall_x: f32,
     /// How far the bumper is pushed in, from 0 to `BUMPER_TRAVEL`.
     offset: f32,
+    /// Offset at the start of the current tick, for smooth rendering between ticks.
+    last_offset: f32,
     velocity: f32,
 }
 
@@ -19,11 +21,16 @@ impl Bumper {
             Side::Left => 0.0,
             Side::Right => box_width,
         };
-        Bumper { side, wall_x, offset: 0.0, velocity: 0.0 }
+        Bumper { side, wall_x, offset: 0.0, last_offset: 0.0, velocity: 0.0 }
     }
 
-    pub fn center(&self) -> Vec2 {
-        let sticking_out = BUMPER_TRAVEL - self.offset;
+    /// Center between the last two ticks, `alpha` running from 0 to 1.
+    pub fn center_at(&self, alpha: f32) -> Vec2 {
+        self.center(self.last_offset + (self.offset - self.last_offset) * alpha)
+    }
+
+    fn center(&self, offset: f32) -> Vec2 {
+        let sticking_out = BUMPER_TRAVEL - offset;
         vec2(self.wall_x + self.side.inward() * (sticking_out - BUMPER_RADIUS), BUMPER_Y)
     }
 
@@ -34,6 +41,10 @@ impl Bumper {
 
     pub fn is_pressed(&self) -> bool {
         self.press() >= BUMPER_PRESSED
+    }
+
+    pub(super) fn begin_tick(&mut self) {
+        self.last_offset = self.offset;
     }
 
     pub(super) fn substep(&mut self, blobs: &mut [Blob], dt: f32) {
@@ -53,7 +64,7 @@ impl Bumper {
         }
         let blob_mass = blob.point_inverse_mass();
         for point in &mut blob.points {
-            let away = *point - self.center();
+            let away = *point - self.center(self.offset);
             let distance = away.length();
             let overlap = BUMPER_RADIUS + WALL_MARGIN - distance;
             if overlap <= 0.0 || distance < 1e-3 {
